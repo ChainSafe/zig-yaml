@@ -52,7 +52,7 @@ pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(arena);
     if (args.len != 3) return error.InvalidArguments;
 
-    var testcases: std.StringArrayHashMapUnmanaged(Testcase) = .empty;
+    var testcases: std.array_hash_map.String(Testcase) = .empty;
 
     const root_data_dir = try Dir.cwd().openDir(io_ctx, args[1], .{});
     defer root_data_dir.close(io_ctx);
@@ -96,8 +96,8 @@ pub fn main(init: std.process.Init) !void {
     try Dir.cwd().writeFile(io_ctx, .{ .sub_path = args[2], .data = output.items });
 }
 
-fn collectTest(io_ctx: Io, arena: Allocator, entry: Dir.Walker.Entry, testcases: *std.StringArrayHashMapUnmanaged(Testcase)) !void {
-    var path_components_it = std.fs.path.componentIterator(entry.path);
+fn collectTest(io_ctx: Io, arena: Allocator, entry: Dir.Walker.Entry, testcases: *std.array_hash_map.String(Testcase)) !void {
+    var path_components_it = std.Io.Dir.path.componentIterator(entry.path);
     const first_path = path_components_it.first().?;
 
     var path_components: std.ArrayList([]const u8) = .empty;
@@ -105,19 +105,19 @@ fn collectTest(io_ctx: Io, arena: Allocator, entry: Dir.Walker.Entry, testcases:
         try path_components.append(arena, component.name);
     }
 
-    const remaining_path = try std.fs.path.join(arena, path_components.items);
+    const remaining_path = try std.Io.Dir.path.join(arena, path_components.items);
     const result = try testcases.getOrPut(arena, remaining_path);
 
     if (!result.found_existing) {
         result.key_ptr.* = remaining_path;
 
-        const in_path = try std.fs.path.join(arena, &[_][]const u8{
+        const in_path = try std.Io.Dir.path.join(arena, &[_][]const u8{
             entry.basename,
             "in.yaml",
         });
         const real_in_path = try entry.dir.realPathFileAlloc(io_ctx, in_path, arena);
 
-        const name_file_path = try std.fs.path.join(arena, &[_][]const u8{
+        const name_file_path = try std.Io.Dir.path.join(arena, &[_][]const u8{
             entry.basename,
             "===",
         });
@@ -143,11 +143,11 @@ fn collectTest(io_ctx: Io, arena: Allocator, entry: Dir.Walker.Entry, testcases:
             return;
         }
 
-        const out_path = try std.fs.path.join(arena, &[_][]const u8{
+        const out_path = try std.Io.Dir.path.join(arena, &[_][]const u8{
             entry.basename,
             "out.yaml",
         });
-        const err_path = try std.fs.path.join(arena, &[_][]const u8{
+        const err_path = try std.Io.Dir.path.join(arena, &[_][]const u8{
             entry.basename,
             "error",
         });

@@ -21,10 +21,10 @@ const Yaml = @import("Yaml.zig");
 source: []const u8,
 tokens: std.MultiArrayList(TokenWithLineCol) = .empty,
 token_it: TokenIterator = undefined,
-docs: std.ArrayListUnmanaged(Node.Index) = .empty,
+docs: std.ArrayList(Node.Index) = .empty,
 nodes: std.MultiArrayList(Node) = .empty,
-extra: std.ArrayListUnmanaged(u32) = .empty,
-string_bytes: std.ArrayListUnmanaged(u8) = .empty,
+extra: std.ArrayList(u32) = .empty,
+string_bytes: std.ArrayList(u8) = .empty,
 errors: ErrorBundle.Wip,
 
 pub fn init(gpa: Allocator, source: []const u8) Allocator.Error!Parser {
@@ -104,7 +104,7 @@ fn addString(self: *Parser, gpa: Allocator, string: []const u8) Allocator.Error!
     const index: u32 = @intCast(self.string_bytes.items.len);
     try self.string_bytes.ensureUnusedCapacity(gpa, string.len);
     self.string_bytes.appendSliceAssumeCapacity(string);
-    return .{ .index = @fromBackingInt(@intCast(index)), .len = @intCast(string.len) };
+    return .{ .index = @fromBackingInt(index), .len = @intCast(string.len) };
 }
 
 fn addExtra(self: *Parser, gpa: Allocator, extra: anytype) Allocator.Error!u32 {
@@ -218,10 +218,10 @@ fn doc(self: *Parser, gpa: Allocator) ParseError!Node.Index {
             if (!is_explicit) return error.UnexpectedToken;
             if (self.getCol(pos) > 0) return error.MalformedYaml;
             self.token_it.seekBy(-1);
-            break :footer @fromBackingInt(@intCast(@backingInt(pos) - 1));
+            break :footer @fromBackingInt(@backingInt(pos) - 1);
         }
         if (self.eatToken(.eof, &.{})) |pos| {
-            break :footer @fromBackingInt(@intCast(@backingInt(pos) - 1));
+            break :footer @fromBackingInt(@backingInt(pos) - 1);
         }
 
         return self.fail(gpa, self.token_it.pos, "expected end of document", .{});
@@ -252,7 +252,7 @@ fn map(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
     const node_index = try self.nodes.addOne(gpa);
     const node_start = self.token_it.pos;
 
-    var entries: std.ArrayListUnmanaged(Map.Entry) = .empty;
+    var entries: std.ArrayList(Map.Entry) = .empty;
     defer entries.deinit(gpa);
 
     log.debug("(map) begin {s}@{d}", .{ @tagName(self.token(node_start).id), node_start });
@@ -306,7 +306,7 @@ fn map(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
         });
     }
 
-    const node_end: Token.Index = @fromBackingInt(@intCast(@backingInt(self.token_it.pos) - 1));
+    const node_end: Token.Index = @fromBackingInt(@backingInt(self.token_it.pos) - 1);
 
     log.debug("(map) end {s}@{d}", .{ @tagName(self.token(node_end).id), node_end });
 
@@ -339,7 +339,7 @@ fn map(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
         self.nodes.set(node_index, .{
             .tag = .map_many,
             .scope = scope,
-            .data = .{ .extra = @fromBackingInt(@intCast(extra_index)) },
+            .data = .{ .extra = @fromBackingInt(extra_index) },
         });
     }
 
@@ -350,7 +350,7 @@ fn mapBracketed(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
     const node_index = try self.nodes.addOne(gpa);
     const node_start = self.token_it.pos;
 
-    var entries: std.ArrayListUnmanaged(Map.Entry) = .empty;
+    var entries: std.ArrayList(Map.Entry) = .empty;
     defer entries.deinit(gpa);
 
     log.debug("(map) begin {s}@{d}", .{ @tagName(self.token(node_start).id), node_start });
@@ -421,7 +421,7 @@ fn mapBracketed(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
         self.nodes.set(node_index, .{
             .tag = .map_many,
             .scope = scope,
-            .data = .{ .extra = @fromBackingInt(@intCast(extra_index)) },
+            .data = .{ .extra = @fromBackingInt(extra_index) },
         });
     }
 
@@ -432,7 +432,7 @@ fn list(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
     const node_index: Node.Index = @fromBackingInt(@intCast(try self.nodes.addOne(gpa)));
     const node_start = self.token_it.pos;
 
-    var values: std.ArrayListUnmanaged(List.Entry) = .empty;
+    var values: std.ArrayList(List.Entry) = .empty;
     defer values.deinit(gpa);
 
     const first_col = self.getCol(node_start);
@@ -463,7 +463,7 @@ fn list(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
         try values.append(gpa, .{ .node = value_index.unwrap().? });
     }
 
-    const node_end: Token.Index = @fromBackingInt(@intCast(@backingInt(self.token_it.pos) - 1));
+    const node_end: Token.Index = @fromBackingInt(@backingInt(self.token_it.pos) - 1);
 
     log.debug("(list) end {s}@{d}", .{ @tagName(self.token(node_end).id), node_end });
 
@@ -479,7 +479,7 @@ fn listBracketed(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
     const node_index: Node.Index = @fromBackingInt(@intCast(try self.nodes.addOne(gpa)));
     const node_start = self.token_it.pos;
 
-    var values: std.ArrayListUnmanaged(List.Entry) = .empty;
+    var values: std.ArrayList(List.Entry) = .empty;
     defer values.deinit(gpa);
 
     log.debug("(list) begin {s}@{d}", .{ @tagName(self.token(node_start).id), node_start });
@@ -556,7 +556,7 @@ fn encodeList(
             self.nodes.set(index, .{
                 .tag = .list_many,
                 .scope = node_scope,
-                .data = .{ .extra = @fromBackingInt(@intCast(extra_index)) },
+                .data = .{ .extra = @fromBackingInt(extra_index) },
             });
         },
     }
@@ -570,7 +570,7 @@ fn leafValue(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
     while (self.token_it.next()) |tok| {
         switch (tok.id) {
             .single_quoted => {
-                const node_end: Token.Index = @fromBackingInt(@intCast(@backingInt(self.token_it.pos) - 1));
+                const node_end: Token.Index = @fromBackingInt(@backingInt(self.token_it.pos) - 1);
                 const raw = self.rawString(node_start, node_end);
                 log.debug("(leaf) {s}", .{raw});
                 assert(raw.len > 0);
@@ -588,7 +588,7 @@ fn leafValue(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
                 return node_index.toOptional();
             },
             .double_quoted => {
-                const node_end: Token.Index = @fromBackingInt(@intCast(@backingInt(self.token_it.pos) - 1));
+                const node_end: Token.Index = @fromBackingInt(@backingInt(self.token_it.pos) - 1);
                 const raw = self.rawString(node_start, node_end);
                 log.debug("(leaf) {s}", .{raw});
                 assert(raw.len > 0);
@@ -611,7 +611,7 @@ fn leafValue(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
                 self.eatCommentsAndSpace(&.{});
                 if (self.token_it.peek()) |peek| {
                     if (peek.id != .literal) {
-                        const node_end: Token.Index = @fromBackingInt(@intCast(trailing));
+                        const node_end: Token.Index = @fromBackingInt(trailing);
                         log.debug("(leaf) {s}", .{self.rawString(node_start, node_end)});
                         self.nodes.set(@backingInt(node_index), .{
                             .tag = .value,
@@ -627,7 +627,7 @@ fn leafValue(self: *Parser, gpa: Allocator) ParseError!Node.OptionalIndex {
             },
             else => {
                 self.token_it.seekBy(-1);
-                const node_end: Token.Index = @fromBackingInt(@intCast(@backingInt(self.token_it.pos) - 1));
+                const node_end: Token.Index = @fromBackingInt(@backingInt(self.token_it.pos) - 1);
                 log.debug("(leaf) {s}", .{self.rawString(node_start, node_end)});
                 self.nodes.set(@backingInt(node_index), .{
                     .tag = .value,
@@ -700,7 +700,7 @@ fn parseSingleQuoted(self: *Parser, gpa: Allocator, raw: []const u8) ParseError!
 
     try self.string_bytes.ensureUnusedCapacity(gpa, raw_no_quotes.len);
     var string: String = .{
-        .index = @fromBackingInt(@intCast(@as(u32, @intCast(self.string_bytes.items.len)))),
+        .index = @fromBackingInt(@as(u32, @intCast(self.string_bytes.items.len))),
         .len = 0,
     };
 
@@ -745,7 +745,7 @@ fn parseDoubleQuoted(self: *Parser, gpa: Allocator, raw: []const u8) ParseError!
     // Worst case: \UXXXXXXXX produces 4 UTF-8 bytes from 10 input chars, so input len is enough.
     try self.string_bytes.ensureUnusedCapacity(gpa, raw_no_quotes.len);
     var string: String = .{
-        .index = @fromBackingInt(@intCast(@as(u32, @intCast(self.string_bytes.items.len)))),
+        .index = @fromBackingInt(@as(u32, @intCast(self.string_bytes.items.len))),
         .len = 0,
     };
 
@@ -894,7 +894,7 @@ fn getLineInfo(source: []const u8, line_col: LineCol) struct {
 
     const span_start: u32 = span_start: {
         const trimmed = mem.trimStart(u8, line, " ");
-        break :span_start @intCast(mem.indexOf(u8, line, trimmed).?);
+        break :span_start @intCast(mem.find(u8, line, trimmed).?);
     };
 
     const span_end: u32 = @intCast(mem.trimEnd(u8, line, " \r\n").len);

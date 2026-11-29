@@ -16,7 +16,7 @@ const Tree = @import("Tree.zig");
 const Yaml = @This();
 
 source: []const u8,
-docs: std.ArrayListUnmanaged(Value) = .empty,
+docs: std.ArrayList(Value) = .empty,
 tree: ?Tree = null,
 parse_errors: ErrorBundle = .empty,
 
@@ -294,7 +294,7 @@ pub const StringifyError = error{
 } || YamlError || std.Io.Writer.Error;
 
 pub const List = []Value;
-pub const Map = std.StringArrayHashMapUnmanaged(Value);
+pub const Map = std.array_hash_map.String(Value);
 
 pub const Value = union(enum) {
     empty,
@@ -515,7 +515,7 @@ pub const Value = union(enum) {
                 const extra_index = tree.nodeData(node_index).extra;
                 const list = tree.extraData(Tree.List, extra_index);
 
-                var out_list: std.ArrayListUnmanaged(Value) = .empty;
+                var out_list: std.ArrayList(Value) = .empty;
                 errdefer for (out_list.items) |*value| {
                     value.deinit(gpa);
                 };
@@ -553,7 +553,7 @@ pub const Value = union(enum) {
             => return Value{ .scalar = try arena.print("{d}", .{input}) },
 
             .@"struct" => |info| if (info.is_tuple) {
-                var list: std.ArrayListUnmanaged(Value) = .empty;
+                var list: std.ArrayList(Value) = .empty;
                 try list.ensureTotalCapacityPrecise(arena, info.field_names.len);
 
                 inline for (info.field_names) |name| {
@@ -602,7 +602,7 @@ pub const Value = union(enum) {
                         return Value{ .scalar = try arena.dupe(u8, input) };
                     }
 
-                    var list: std.ArrayListUnmanaged(Value) = .empty;
+                    var list: std.ArrayList(Value) = .empty;
                     try list.ensureTotalCapacityPrecise(arena, input.len);
 
                     for (input) |elem| {

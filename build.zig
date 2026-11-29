@@ -55,8 +55,8 @@ pub fn build(b: *std.Build) void {
             }),
         });
         const generate = b.addRunArtifact(generator);
-        generate.addDirectoryArg(b.path("test/yaml-test-suite"));
-        const generated_tests = generate.addOutputFileArg("yaml_test_suite.zig");
+        generate.addDirectoryArg2(b.path("test/yaml-test-suite"), .{});
+        const generated_tests = generate.addOutputFileArg2("yaml_test_suite.zig", .{});
 
         const spec_test_module = b.createModule(.{
             .root_source_file = generated_tests,

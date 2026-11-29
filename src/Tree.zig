@@ -44,14 +44,14 @@ pub fn extraData(tree: Tree, comptime T: type, index: Extra) struct { data: T, e
         @field(result, name) = switch (Field) {
             u32 => tree.extra[i],
             i32 => @bitCast(tree.extra[i]),
-            Node.Index, Node.OptionalIndex, Token.Index => @fromBackingInt(@intCast(tree.extra[i])),
+            Node.Index, Node.OptionalIndex, Token.Index => @fromBackingInt(tree.extra[i]),
             else => @compileError("bad field type: " ++ @typeName(Field)),
         };
         i += 1;
     }
     return .{
         .data = result,
-        .end = @fromBackingInt(@intCast(i)),
+        .end = @fromBackingInt(i),
     };
 }
 
@@ -176,7 +176,7 @@ pub const Node = struct {
         _,
 
         pub fn toOptional(ind: Index) OptionalIndex {
-            const result: OptionalIndex = @fromBackingInt(@intCast(@backingInt(ind)));
+            const result: OptionalIndex = @fromBackingInt(@backingInt(ind));
             assert(result != .none);
             return result;
         }
@@ -188,14 +188,14 @@ pub const Node = struct {
 
         pub fn unwrap(opt: OptionalIndex) ?Index {
             if (opt == .none) return null;
-            return @fromBackingInt(@intCast(@backingInt(opt)));
+            return @fromBackingInt(@backingInt(opt));
         }
     };
 
     // Make sure we don't accidentally make nodes bigger than expected.
     // Note that in safety builds, Zig is allowed to insert a secret field for safety checks.
     comptime {
-        if (!std.debug.runtime_safety) {
+        if (!@import("builtin").optimize.runtimeSafety()) {
             assert(@sizeOf(Data) == 8);
         }
     }

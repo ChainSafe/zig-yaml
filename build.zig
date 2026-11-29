@@ -16,6 +16,27 @@ pub fn build(b: *std.Build) void {
         }),
     });
 
+    const enable_logging = b.option(bool, "log", "Whether to enable logging") orelse false;
+    const example_opts = b.addOptions();
+    example_opts.addOption(bool, "enable_logging", enable_logging);
+    const example_module = b.createModule(.{
+        .root_source_file = b.path("examples/yaml.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    example_module.addImport("yaml", yaml_module);
+    example_module.addOptions("build_options", example_opts);
+    const example = b.addExecutable(.{
+        .name = "yaml",
+        .root_module = example_module,
+    });
+    b.installArtifact(example);
+
+    const run_cmd = b.addRunArtifact(example);
+    run_cmd.addPassthruArgs();
+    const run_step = b.step("run", "Run example program parser");
+    run_step.dependOn(&run_cmd.step);
+
     const test_step = b.step("test", "Run library tests");
     test_step.dependOn(&b.addRunArtifact(yaml_tests).step);
 

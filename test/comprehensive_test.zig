@@ -1108,8 +1108,8 @@ test "roundtrip: simple map" {
     try testing.expect(std.mem.startsWith(u8, output.items, "---\n"));
     try testing.expect(std.mem.endsWith(u8, output.items, "...\n"));
     // Contains the key-value pairs
-    try testing.expect(std.mem.indexOf(u8, output.items, "a: 1") != null);
-    try testing.expect(std.mem.indexOf(u8, output.items, "b: 2") != null);
+    try testing.expect(std.mem.find(u8, output.items, "a: 1") != null);
+    try testing.expect(std.mem.find(u8, output.items, "b: 2") != null);
 }
 
 test "roundtrip: list" {
@@ -1127,7 +1127,7 @@ test "roundtrip: list" {
     var output = aw.toArrayList();
     defer output.deinit(gpa);
 
-    try testing.expect(std.mem.indexOf(u8, output.items, "[ x, y, z ]") != null);
+    try testing.expect(std.mem.find(u8, output.items, "[ x, y, z ]") != null);
 }
 
 // ============================================================
